@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>BOOYAKA  - Gestionnaire Complet</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; padding: 20px; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { color: #0066cc; text-align: center; }
+        .section-form { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e1e4e8; }
+        .form-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        input { width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        button { padding: 12px; background-color: #0066cc; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-action { background-color: #28a745; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: #0066cc; color: white; padding: 12px; }
+        td { padding: 12px; border: 1px solid #e1e4e8; text-align: center; }
+        .btn-del { color: #dc3545; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>BOOYAKA SARL — Gestion & Fiches Techniques</h1>
+
+    <div class="section-form">
+        <div class="form-group">
+            <input type="text" id="categorie" placeholder="Nom du Plat">
+            <input type="number" id="prixVente" placeholder="Prix de Vente Plat" oninput="sauvegarderEtAfficher()">
+        </div>
+        <div class="form-group">
+            <input type="text" id="ingredient" placeholder="Ingrédient">
+            <input type="number" id="quantite" placeholder="Quantité">
+            <input type="text" id="unite" placeholder="Unité (g, pcs)">
+            <input type="number" id="prixAchat" placeholder="Prix Achat Unitaire">
+        </div>
+        <button onclick="ajouterLigneIngredient()">Ajouter au tableau</button>
+        <button class="btn-action" onclick="window.print()">Imprimer / Exporter PDF</button>
+    </div>
+
+    <input type="text" id="filtre" placeholder="Rechercher / Filtrer par plat..." oninput="afficherTableau()" style="margin-bottom:10px;">
+
+    <table>
+        <thead>
+            <tr><th>Catégorie</th><th>Ingrédient</th><th>Qté</th><th>Unité</th><th>Prix Achat</th><th>Vente</th><th>Coût</th><th>Bénéfice</th><th>Action</th></tr>
+        </thead>
+        <tbody id="corpsTableau"></tbody>
+        <tfoot>
+            <tr style="font-weight:bold; background:#f1f5f9;">
+                <td colspan="6">TOTAL GÉNÉRAL :</td>
+                <td id="totalCout">0 CFA</td>
+                <td id="totalBenefice" colspan="2">0 CFA</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<script>
+    let listeIngredients = JSON.parse(localStorage.getItem('booyakaData')) || [];
+
+    function sauvegarder() {
+        localStorage.setItem('booyakaData', JSON.stringify(listeIngredients));
+    }
+
+    function ajouterLigneIngredient() {
+        let entry = {
+            id: Date.now(),
+            cat: document.getElementById('categorie').value,
+            ing: document.getElementById('ingredient').value,
+            qte: parseFloat(document.getElementById('quantite').value) || 0,
+            unit: document.getElementById('unite').value,
+            prixA: parseFloat(document.getElementById('prixAchat').value) || 0,
+            prixV: parseFloat(document.getElementById('prixVente').value) || 0
+        };
+        listeIngredients.push(entry);
+        sauvegarder();
+        afficherTableau();
+    }
+
+    function supprimerLigne(id) {
+        listeIngredients = listeIngredients.filter(i => i.id !== id);
+        sauvegarder();
+        afficherTableau();
+    }
+
+    function afficherTableau() {
+        let corps = document.getElementById('corpsTableau');
+        let filtre = document.getElementById('filtre').value.toLowerCase();
+        corps.innerHTML = "";
+        let totalC = 0, totalB = 0;
+
+        listeIngredients.filter(i => i.cat.toLowerCase().includes(filtre)).forEach(item => {
+            let cout = item.qte * item.prixA;
+            let benef = item.prixV - cout;
+            totalC += cout; totalB += benef;
+            corps.innerHTML += `<tr><td>${item.cat}</td><td>${item.ing}</td><td>${item.qte}</td><td>${item.unit}</td>
+                <td>${item.prixA}</td><td>${item.prixV}</td><td>${cout}</td>
+                <td style="color:${benef < 0 ? 'red' : 'green'}">${benef}</td>
+                <td><span class="btn-del" onclick="supprimerLigne(${item.id})">X</span></td></tr>`;
+        });
+        document.getElementById('totalCout').innerText = totalC + " CFA";
+        document.getElementById('totalBenefice').innerText = totalB + " CFA";
+    }
+
+    // Initialisation
+    afficherTableau();
+</script>
+</body>
+</html>
